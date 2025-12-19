@@ -2,6 +2,7 @@ import cv2
 import mediapipe as mp
 import threading
 import time
+import torch
 import numpy as np
 # 1. CHANGED: Import HSEmotion instead of DeepFace
 from hsemotion.facial_emotions import HSEmotionRecognizer
@@ -16,11 +17,16 @@ class RealTimeFaceSystem:
             min_detection_confidence=0.5,
             min_tracking_confidence=0.5
         )
-        
+        _real_torch_load = torch.load
+        def _torch_load_unsafe(path, *args, **kwargs):
+            kwargs['weights_only'] = False
+            return _real_torch_load(path, *args, **kwargs)
+    
         # 2. Initialize HSEmotion (High Speed Emotion)
         # We load the model ONCE here so it doesn't reload every frame.
         # device='cpu' is fine for this efficient model. Use 'cuda' if you have an NVIDIA GPU.
         print("Loading Emotion Model...")
+        torch.load = _torch_load_unsafe
         self.fer = HSEmotionRecognizer(model_name='enet_b0_8_best_afew', device='cpu')
         print("Emotion Model Loaded.")
 
